@@ -110,8 +110,8 @@ where
 /// The frontier "advances" whenever its value changes (it only ever moves
 /// forward, since it is a running maximum). When it advances, stamp `now`;
 /// otherwise preserve the previously recorded advance timestamp. This gives a
-/// wall-clock signal of how long the frontier has been stuck — robust to the
-/// daemon's tick cadence and independent of tick counting.
+/// wall-clock signal of how long the frontier has been stuck, independent of
+/// how often syncs run.
 #[must_use]
 pub(crate) fn frontier_advanced_at(
     previous_frontier: Option<&str>,

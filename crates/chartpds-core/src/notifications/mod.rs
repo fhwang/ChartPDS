@@ -8,7 +8,7 @@
 //! in the `notification_state` table; fired notifications are appended to
 //! `notification_log`, surfaced by the `notification_list` MCP tool.
 //!
-//! Two conditions are evaluated after every sync tick:
+//! Conditions are evaluated for a source after each of its syncs:
 //!
 //! - `auth_expired:{adapter}` — severity `"critical"`, fires when the
 //!   adapter's most recent error reason is `reauth_required`.

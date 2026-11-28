@@ -48,10 +48,6 @@ name = "OURA_PERSONAL_ACCESS_TOKEN"
 secret = true
 reissue = "Oura cloud developer portal — new personal access token"
 
-[[env]]
-name = "CHARTPDS_SYNC_INTERVAL_SECS"
-description = "background sync interval in seconds (default 300; 0 disables the daemon)"
-
 # Build the release MCP server binary (target/release/chartpds-mcp) so
 # orchestration tooling can launch it directly instead of compiling on
 # demand. `mise trust` first: a fresh deployment checkout is an untrusted

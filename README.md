@@ -16,7 +16,9 @@ TypeScript project.
   one-time, mechanically verified LLM extraction of explicitly quoted
   ICD-10-CM codes (requires an Anthropic API key).
 - Syncs wearable data: Fitbit heart rate (via the Google Health API) and
-  Oura sleep stages (via the Oura v2 API), with a background sync daemon.
+  Oura sleep stages (via the Oura v2 API). A sync runs when a client calls
+  `source_sync`; the server never syncs on its own, so schedule that call
+  (cron, launchd) if you want regular syncing.
 - Archives every raw payload in a content-addressed blob store; the SQLite
   index is a disposable projection that can be rebuilt from the archive
   offline at any time.
@@ -85,7 +87,6 @@ in the shell:
 | `ANTHROPIC_BASE_URL` | no | Anthropic endpoint override (proxies/gateways) |
 | `GOOGLE_HEALTH_CLIENT_ID`, `GOOGLE_HEALTH_CLIENT_SECRET` | for Fitbit | OAuth client for the Google Health API |
 | `OURA_PERSONAL_ACCESS_TOKEN` | for Oura | Oura v2 personal access token |
-| `CHARTPDS_SYNC_INTERVAL_SECS` | no | Background sync interval, seconds (default 300; `0` disables the daemon) |
 
 Adapter setup walkthroughs (cloud console steps, token generation) are in
 the module docs: `crates/chartpds-core/src/sources/fitbit/mod.rs` and

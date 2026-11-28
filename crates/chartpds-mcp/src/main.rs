@@ -83,55 +83,11 @@ async fn main() -> Result<()> {
 
     let http_client = reqwest::Client::new();
 
-    let server = ChartPdsServer::new(
-        pool.clone(),
-        archive.clone(),
-        derived,
-        oauth_config.clone(),
-        http_client.clone(),
-    );
+    let server = ChartPdsServer::new(pool, archive, derived, oauth_config, http_client);
     let service = server
         .serve(stdio())
         .await
         .context("starting MCP service")?;
-
-    // Build source adapters from configuration.
-    let fitbit_source = oauth_config.map(|oc| chartpds_core::sources::fitbit::FitbitSource {
-        http_client: http_client.clone(),
-        oauth_config: oc,
-    });
-    let oura_source =
-        config
-            .oura_personal_access_token
-            .map(|pat| chartpds_core::sources::oura::OuraSource {
-                http_client: http_client.clone(),
-                access_token: pat,
-            });
-
-    let any_source = fitbit_source.is_some() || oura_source.is_some();
-
-    // Spawn the sync daemon if any source is configured and the interval
-    // is non-zero.
-    if config.sync_interval_secs > 0 && any_source {
-        let daemon_deps = chartpds_core::sync::TickDeps {
-            archive,
-            pool,
-            fitbit: fitbit_source,
-            oura: oura_source,
-        };
-        let interval = config.sync_interval_secs;
-        tokio::spawn(async move {
-            chartpds_core::sync::run_daemon(daemon_deps, interval).await;
-        });
-        tracing::info!(
-            interval_secs = config.sync_interval_secs,
-            "sync daemon started"
-        );
-    } else if config.sync_interval_secs == 0 {
-        tracing::info!("sync daemon disabled (interval set to 0)");
-    } else {
-        tracing::info!("sync daemon disabled (no source credentials configured)");
-    }
 
     service
         .waiting()
