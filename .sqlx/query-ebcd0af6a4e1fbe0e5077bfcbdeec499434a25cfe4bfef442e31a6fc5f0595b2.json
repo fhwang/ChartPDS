@@ -6,47 +6,101 @@
       {
         "name": "source_name!: String",
         "ordinal": 0,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "source_state",
+            "name": "source_name"
+          }
+        }
       },
       {
         "name": "last_sync_at",
         "ordinal": 1,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "source_state",
+            "name": "last_sync_at"
+          }
+        }
       },
       {
         "name": "last_sync_status",
         "ordinal": 2,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "source_state",
+            "name": "last_sync_status"
+          }
+        }
       },
       {
         "name": "last_error_message",
         "ordinal": 3,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "source_state",
+            "name": "last_error_message"
+          }
+        }
       },
       {
         "name": "last_error_reason",
         "ordinal": 4,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "source_state",
+            "name": "last_error_reason"
+          }
+        }
       },
       {
         "name": "last_synced_window_end",
         "ordinal": 5,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "source_state",
+            "name": "last_synced_window_end"
+          }
+        }
       },
       {
         "name": "freshness_frontier_at",
         "ordinal": 6,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "source_state",
+            "name": "freshness_frontier_at"
+          }
+        }
       },
       {
         "name": "frontier_last_advanced_at",
         "ordinal": 7,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "source_state",
+            "name": "frontier_last_advanced_at"
+          }
+        }
       },
       {
         "name": "consecutive_sync_failures!: i64",
         "ordinal": 8,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "source_state",
+            "name": "consecutive_sync_failures"
+          }
+        }
       }
     ],
     "parameters": {

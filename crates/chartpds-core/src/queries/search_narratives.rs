@@ -37,6 +37,16 @@ pub async fn search_narratives(
     limit: i64,
 ) -> Result<Vec<NarrativeSearchHit>, sqlx::Error> {
     if let Some(q) = query {
+        // Validate the MATCH expression against the FTS table alone first.
+        // SQLite (observed in 3.54) skips evaluating the search statement
+        // when a joined table is empty, so on a fresh index a malformed
+        // query would otherwise "succeed" with zero rows instead of
+        // surfacing its FTS5 syntax error. `LIMIT 1` keeps this cheap: FTS5
+        // parses the expression before yielding the first row.
+        sqlx::query("SELECT 1 FROM narrative_texts_fts WHERE narrative_texts_fts MATCH ? LIMIT 1")
+            .bind(q)
+            .fetch_optional(pool)
+            .await?;
         // runtime query: sqlx cannot prepare against the FTS5 virtual table
         let rows =
             sqlx::query_as::<_, (i64, Option<String>, String, String, Option<String>, String, i64)>(
@@ -258,5 +268,16 @@ mod tests {
         };
         assert_eq!(count_for(coded), 1);
         assert_eq!(count_for(uncoded), 0, "zero-coding entries stay visible");
+    }
+
+    #[tokio::test]
+    async fn malformed_query_is_rejected_even_on_empty_index() {
+        // Regression: SQLite 3.54 skips the joined search statement when
+        // narrative_texts is empty, hiding the FTS5 syntax error.
+        let pool = pool().await;
+        let err = search_narratives(&pool, Some("AND AND"), 5)
+            .await
+            .expect_err("malformed FTS5 query must fail on an empty index");
+        assert!(err.to_string().contains("fts5: syntax error"), "{err}");
     }
 }

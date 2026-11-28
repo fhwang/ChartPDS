@@ -6,14 +6,20 @@
       {
         "name": "id!: i64",
         "ordinal": 0,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "problems",
+            "name": "id"
+          }
+        }
       }
     ],
     "parameters": {
       "Right": 8
     },
     "nullable": [
-      true
+      null
     ]
   },
   "hash": "089ccadaab04f5bf511c3420302b5558d156b1ca82d9dac56bacc3fec05b8d7b"

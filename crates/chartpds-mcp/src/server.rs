@@ -19,7 +19,7 @@ use chartpds_core::provenance::grounding_quotes;
 use chartpds_core::sources::oauth::OAuthConfig;
 use rmcp::{
     handler::server::{router::tool::ToolRouter, wrapper::Parameters},
-    model::{CallToolResult, Content, ServerCapabilities, ServerInfo},
+    model::{CallToolResult, ContentBlock, ServerCapabilities, ServerConfig},
     tool, tool_handler, tool_router, ErrorData as McpError, ServerHandler,
 };
 use sqlx::SqlitePool;
@@ -534,7 +534,7 @@ impl ChartPdsServer {
         let json = serde_json::to_string(&observation)
             .map_err(|err| McpError::internal_error(format!("serializing result: {err}"), None))?;
 
-        Ok(CallToolResult::success(vec![Content::text(json)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
     }
 
     #[tool(
@@ -579,7 +579,7 @@ impl ChartPdsServer {
         .map_err(|err| McpError::internal_error(format!("query failed: {err}"), None))?;
         let json = serde_json::to_string(&serde_json::json!({ "items": rows }))
             .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-        Ok(CallToolResult::success(vec![Content::text(json)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
     }
 
     #[tool(
@@ -594,7 +594,7 @@ impl ChartPdsServer {
             .map_err(|err| McpError::internal_error(format!("query failed: {err}"), None))?;
         let json = serde_json::to_string(&serde_json::json!({ "items": counts }))
             .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-        Ok(CallToolResult::success(vec![Content::text(json)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
     }
 
     #[tool(
@@ -607,7 +607,7 @@ impl ChartPdsServer {
         let defs = chartpds_core::clinical::minted_coding_definitions();
         let json = serde_json::to_string(&serde_json::json!({ "items": defs }))
             .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-        Ok(CallToolResult::success(vec![Content::text(json)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
     }
 
     #[tool(
@@ -622,7 +622,7 @@ impl ChartPdsServer {
             .map_err(|err| McpError::internal_error(format!("query failed: {err}"), None))?;
         let json = serde_json::to_string(&result)
             .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-        Ok(CallToolResult::success(vec![Content::text(json)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
     }
 
     #[tool(
@@ -637,7 +637,7 @@ impl ChartPdsServer {
             .map_err(|err| McpError::internal_error(format!("query failed: {err}"), None))?;
         let json = serde_json::to_string(&result)
             .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-        Ok(CallToolResult::success(vec![Content::text(json)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
     }
 
     #[tool(
@@ -692,7 +692,7 @@ impl ChartPdsServer {
                 let result = serde_json::json!({ "source_document_id": source_document_id });
                 let json = serde_json::to_string(&result)
                     .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-                Ok(CallToolResult::success(vec![Content::text(json)]))
+                Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
             }
             "clinical-pdf" => {
                 let extractor =
@@ -715,7 +715,7 @@ impl ChartPdsServer {
                 })?;
                 let json = serde_json::to_string(&outcome)
                     .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-                Ok(CallToolResult::success(vec![Content::text(json)]))
+                Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
             }
             "journal" => {
                 let extractor =
@@ -738,7 +738,7 @@ impl ChartPdsServer {
                 })?;
                 let json = serde_json::to_string(&outcome)
                     .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-                Ok(CallToolResult::success(vec![Content::text(json)]))
+                Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
             }
             other => Err(McpError::invalid_params(
                 format!(
@@ -788,7 +788,7 @@ impl ChartPdsServer {
                 });
                 let json = serde_json::to_string(&payload)
                     .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-                Ok(CallToolResult::success(vec![Content::text(json)]))
+                Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
             }
             "oura" => {
                 let token = args.token.ok_or_else(|| {
@@ -820,7 +820,7 @@ impl ChartPdsServer {
                 });
                 let json = serde_json::to_string(&payload)
                     .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-                Ok(CallToolResult::success(vec![Content::text(json)]))
+                Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
             }
             other => Err(McpError::invalid_params(
                 format!("unknown source {other:?}; known sources: fitbit, oura"),
@@ -842,7 +842,7 @@ impl ChartPdsServer {
                 .map_err(|err| McpError::internal_error(format!("rebuild failed: {err}"), None))?;
         let json = serde_json::to_string(&result)
             .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-        Ok(CallToolResult::success(vec![Content::text(json)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
     }
 
     #[tool(
@@ -878,7 +878,7 @@ impl ChartPdsServer {
         let payload = serde_json::json!({ "items": results });
         let text = serde_json::to_string(&payload)
             .map_err(|err| McpError::internal_error(format!("serializing result: {err}"), None))?;
-        Ok(CallToolResult::success(vec![Content::text(text)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
     }
 
     #[tool(
@@ -894,7 +894,7 @@ impl ChartPdsServer {
             .map_err(|err| McpError::internal_error(format!("query failed: {err}"), None))?;
         let json = serde_json::to_string(&serde_json::json!({ "items": entries }))
             .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-        Ok(CallToolResult::success(vec![Content::text(json)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
     }
 
     #[tool(
@@ -980,7 +980,7 @@ impl ChartPdsServer {
 
         let json = serde_json::to_string(&result)
             .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-        Ok(CallToolResult::success(vec![Content::text(json)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
     }
 
     #[tool(
@@ -1065,7 +1065,7 @@ impl ChartPdsServer {
             "rows": table.rows,
         }))
         .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-        Ok(CallToolResult::success(vec![Content::text(json)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
     }
 
     #[tool(
@@ -1120,7 +1120,7 @@ impl ChartPdsServer {
 
         let json = serde_json::to_string(&result)
             .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-        Ok(CallToolResult::success(vec![Content::text(json)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
     }
 
     #[tool(
@@ -1149,7 +1149,7 @@ impl ChartPdsServer {
                 })?;
         let json = serde_json::to_string(&serde_json::json!({ "items": hits }))
             .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-        Ok(CallToolResult::success(vec![Content::text(json)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
     }
 
     #[tool(
@@ -1168,7 +1168,7 @@ impl ChartPdsServer {
         };
         let json = serde_json::to_string(&detail)
             .map_err(|err| McpError::internal_error(format!("serializing: {err}"), None))?;
-        Ok(CallToolResult::success(vec![Content::text(json)]))
+        Ok(CallToolResult::success(vec![ContentBlock::text(json)]))
     }
 }
 
@@ -1296,11 +1296,11 @@ impl ChartPdsServer {
 
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for ChartPdsServer {
-    fn get_info(&self) -> ServerInfo {
-        // `ServerInfo` (aliased to `InitializeResult`) is `#[non_exhaustive]`
-        // in rmcp 1.7, so we build it via `new(...).with_instructions(...)`
+    fn get_info(&self) -> ServerConfig {
+        // `ServerConfig` (aliased to `InitializeResult`) is `#[non_exhaustive]`
+        // in rmcp, so we build it via `new(...).with_instructions(...)`
         // instead of a struct literal.
-        ServerInfo::new(ServerCapabilities::builder().enable_tools().build()).with_instructions(
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_instructions(
             "ChartPDS personal data store. Tool families: observation_* (query), \
              coding_definitions, problem_list/medication_list, narrative_* (documents), \
              record_ingest, source_* (adapters), notification_list, index_rebuild.",
@@ -1395,8 +1395,8 @@ mod tests {
             .await
             .expect("tool call succeeds");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -1418,8 +1418,8 @@ mod tests {
             .await
             .expect("tool call succeeds");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         assert_eq!(text, "null");
@@ -1438,8 +1438,8 @@ mod tests {
             .await
             .expect("tool call succeeds");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         assert_eq!(text, "null");
@@ -1460,8 +1460,8 @@ mod tests {
             .await
             .expect("tool call succeeds");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let v: serde_json::Value = serde_json::from_str(text).expect("valid json");
@@ -1485,8 +1485,8 @@ mod tests {
             .await
             .expect("tool call succeeds");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let v: serde_json::Value = serde_json::from_str(text).expect("valid json");
@@ -1502,8 +1502,8 @@ mod tests {
             .await
             .expect("tool call succeeds");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let v: serde_json::Value = serde_json::from_str(text).expect("valid json");
@@ -1524,8 +1524,8 @@ mod tests {
             .await
             .expect("tool call succeeds");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let v: serde_json::Value = serde_json::from_str(text).expect("valid json");
@@ -1560,8 +1560,8 @@ mod tests {
             .await
             .expect("ingest tool call");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).unwrap();
@@ -1597,8 +1597,8 @@ mod tests {
             .await
             .expect("query");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).unwrap();
@@ -1628,8 +1628,8 @@ mod tests {
             .await
             .expect("problem_list tool call");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -1662,8 +1662,8 @@ mod tests {
             .await
             .expect("medication_list tool call");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -1695,8 +1695,8 @@ mod tests {
             .await
             .expect("tool call succeeds");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -1730,8 +1730,8 @@ mod tests {
             .await
             .expect("index_rebuild tool call");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -1745,8 +1745,8 @@ mod tests {
             .await
             .expect("observation_codings after rebuild");
 
-        let obs_text = match &obs_result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let obs_text = match &obs_result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let obs_value: serde_json::Value = serde_json::from_str(obs_text).expect("valid JSON");
@@ -1972,8 +1972,8 @@ mod tests {
             .observation_stats(Parameters(stats_args()))
             .await
             .expect("tool call succeeds");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -1995,8 +1995,8 @@ mod tests {
             .observation_stats(Parameters(args))
             .await
             .expect("tool call succeeds");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -2014,8 +2014,8 @@ mod tests {
             .observation_stats(Parameters(args))
             .await
             .expect("tool call succeeds");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -2048,8 +2048,8 @@ mod tests {
             }))
             .await
             .expect("tool call");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let v: serde_json::Value = serde_json::from_str(text).expect("json");
@@ -2075,8 +2075,8 @@ mod tests {
             }))
             .await
             .expect("tool call");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let v: serde_json::Value = serde_json::from_str(text).expect("json");
@@ -2196,8 +2196,8 @@ mod tests {
             ])))
             .await
             .expect("tool call succeeds");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -2235,8 +2235,8 @@ mod tests {
             .observation_table(Parameters(args))
             .await
             .expect("tool call succeeds");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -2306,8 +2306,8 @@ mod tests {
             .observation_table(Parameters(table_args(vec![col])))
             .await
             .expect("longest_run_in_range with valid bounds and gap_seconds succeeds");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -2399,8 +2399,8 @@ mod tests {
             }))
             .await
             .expect("tool call");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let v: serde_json::Value = serde_json::from_str(text).expect("json");
@@ -2456,8 +2456,8 @@ mod tests {
             .observation_relationship(Parameters(relationship_args()))
             .await
             .expect("tool call succeeds");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -2482,8 +2482,8 @@ mod tests {
             .observation_relationship(Parameters(args))
             .await
             .expect("tool call succeeds");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -2534,8 +2534,8 @@ mod tests {
             .observation_relationship(Parameters(args))
             .await
             .expect("tool call succeeds");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -2576,8 +2576,8 @@ mod tests {
             .await
             .expect("source_connect oura succeeds");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -2642,8 +2642,8 @@ mod tests {
             }))
             .await
             .expect("tool call succeeds (failure is in-band)");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -2665,8 +2665,8 @@ mod tests {
             }))
             .await
             .expect("tool call succeeds (failure is in-band)");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -2688,8 +2688,8 @@ mod tests {
             }))
             .await
             .expect("tool call succeeds");
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -2735,8 +2735,8 @@ mod tests {
             }))
             .await
             .expect("search");
-        let text = match &search.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &search.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let hits: serde_json::Value = serde_json::from_str(text).expect("valid JSON");
@@ -2828,8 +2828,8 @@ mod tests {
             .await
             .expect("narrative_search tool call");
 
-        let text = match &result.content[0].raw {
-            rmcp::model::RawContent::Text(t) => &t.text,
+        let text = match &result.content[0] {
+            rmcp::model::ContentBlock::Text(t) => &t.text,
             _ => panic!("expected text content"),
         };
         let value: serde_json::Value = serde_json::from_str(text).expect("valid JSON");

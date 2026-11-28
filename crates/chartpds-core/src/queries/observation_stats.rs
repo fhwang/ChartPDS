@@ -383,11 +383,14 @@ pub(crate) async fn fetch_rows(
         .collect())
 }
 
-/// Convert an `OffsetDateTime` (second precision) to a jiff `Zoned` in `tz`.
-fn to_zoned(dt: OffsetDateTime, tz: &TimeZone) -> Result<jiff::Zoned, ObservationStatsError> {
+/// Convert an `OffsetDateTime` (second precision) to a jiff `ZonedDateTime` in `tz`.
+fn to_zoned(
+    dt: OffsetDateTime,
+    tz: &TimeZone,
+) -> Result<jiff::ZonedDateTime, ObservationStatsError> {
     let ts = Timestamp::from_second(dt.unix_timestamp())
         .map_err(|err| ObservationStatsError::Internal(err.to_string()))?;
-    Ok(ts.to_zoned(tz.clone()))
+    Ok(ts.to_zoned_datetime(tz.clone()))
 }
 
 /// Minutes since local noon in `tz`, in `[0, 1440)`.
