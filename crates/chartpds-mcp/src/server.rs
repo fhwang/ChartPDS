@@ -1235,14 +1235,12 @@ impl ChartPdsServer {
                 "message": "GOOGLE_HEALTH_CLIENT_ID and GOOGLE_HEALTH_CLIENT_SECRET must be set"
             });
         };
-        match chartpds_core::sources::fitbit::sync::sync_recent_days(
-            &self.archive,
-            &self.pool,
-            &self.http_client,
-            oauth_config,
-            window_days,
-        )
-        .await
+        let source = chartpds_core::sources::fitbit::FitbitSource {
+            http_client: self.http_client.clone(),
+            oauth_config: oauth_config.clone(),
+        };
+        match chartpds_core::sync::sync_source(&source, &self.archive, &self.pool, window_days)
+            .await
         {
             Ok(r) => serde_json::json!({
                 "source": "fitbit",
@@ -1269,14 +1267,12 @@ impl ChartPdsServer {
                 "message": "No Oura PAT found. Call source_connect with source=\"oura\" first or set OURA_PERSONAL_ACCESS_TOKEN."
             });
         };
-        match chartpds_core::sources::oura::sync::sync_recent_days(
-            &self.archive,
-            &self.pool,
-            &self.http_client,
-            &access_token,
-            window_days,
-        )
-        .await
+        let source = chartpds_core::sources::oura::OuraSource {
+            http_client: self.http_client.clone(),
+            access_token,
+        };
+        match chartpds_core::sync::sync_source(&source, &self.archive, &self.pool, window_days)
+            .await
         {
             Ok(r) => serde_json::json!({
                 "source": "oura",

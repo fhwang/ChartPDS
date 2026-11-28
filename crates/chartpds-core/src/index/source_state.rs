@@ -52,8 +52,8 @@ pub struct UpsertParams<'a> {
 ///
 /// On conflict all fields are replaced. This is the adapter-owned write path:
 /// it is the sole writer of the frontier fields (`freshness_frontier_at`,
-/// `frontier_last_advanced_at`) and `last_synced_window_end`. The daemon tick
-/// uses [`upsert_sync_status`] instead, which preserves those fields.
+/// `frontier_last_advanced_at`) and `last_synced_window_end`. The post-sync
+/// status write in `sync::sync_source` uses [`upsert_sync_status`] instead, which preserves those fields.
 ///
 /// # Errors
 ///
@@ -111,7 +111,7 @@ pub struct UpsertSyncStatusParams<'a> {
 
 /// Record only the sync-status fields, preserving adapter-owned state.
 ///
-/// This is the daemon tick's write path. Unlike [`upsert`], it never touches
+/// This is the post-sync status write path. Unlike [`upsert`], it never touches
 /// `freshness_frontier_at`, `frontier_last_advanced_at`, or
 /// `last_synced_window_end` — those are owned by the adapter's `sync()` and
 /// would otherwise be clobbered back to `NULL` by the post-sync status write.

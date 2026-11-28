@@ -29,7 +29,7 @@ docs are reliable and must be kept current:
   `ingestion/ccda/results.rs` — do not "simplify" documented fallbacks away)
 - Adapters (setup steps, encodings): `sources/fitbit/mod.rs`,
   `sources/oura/mod.rs`
-- Sync daemon and the fetch rule: `sync/mod.rs`, `sources/confidence.rs`
+- Sync bookkeeping and the fetch rule: `sync/mod.rs`, `sources/confidence.rs`
 - Notifications: `notifications/mod.rs`
 
 User-facing docs live in `README.md`: what the server does, harness
@@ -152,9 +152,9 @@ Invariants that must survive any refactor:
 absolute directory path), opens the SQLite pool at `$DIR/chartpds.db`, the
 archive at `$DIR/archive/`, and the derived store at `$DIR/derived/`, and
 serves the tools defined in `crates/chartpds-mcp/src/server.rs`. The
-adding-a-tool recipe is in that file's header. When any adapter is
-configured, the server also spawns the background sync daemon
-(`sync/mod.rs`; interval via `CHARTPDS_SYNC_INTERVAL_SECS`, `0` disables).
+adding-a-tool recipe is in that file's header. The server never syncs on
+its own: every sync is a `source_sync` call, and it goes through
+`sync::sync_source` so `source_state` and notifications stay current.
 
 ## Queries
 

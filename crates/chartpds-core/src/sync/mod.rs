@@ -1,20 +1,17 @@
-//! Background sync daemon.
+//! Source sync with its bookkeeping.
 //!
-//! When any source adapter is configured (Google Health OAuth credentials
-//! for Fitbit, an Oura PAT), the MCP server spawns this daemon as a
-//! `tokio::spawn`ed task that calls each adapter's `sync()` on a
-//! configurable interval (default 5 minutes); it dies with the process.
-//! `CHARTPDS_SYNC_INTERVAL_SECS` overrides the interval; `0` disables the
-//! daemon entirely (manual `source_sync` tool calls only).
-//!
-//! After each tick the daemon records the result in `source_state`
-//! (success/failure, consecutive-failure count, timestamps), then evaluates
+//! [`sync_source`] is the one path every sync takes: it runs a source
+//! adapter, records the result in `source_state` (success/failure,
+//! consecutive-failure count, timestamps), then evaluates that source's
 //! notification conditions and dispatches any that fire (see
-//! [`crate::notifications`]). The tick iterates over concrete source types
-//! via `sync_one::<S: Source>()` — no `dyn Source`.
+//! [`crate::notifications`]).
+//!
+//! `ChartPDS` does not schedule syncs. The MCP server syncs only when a
+//! client calls the `source_sync` tool, so whatever wants regular syncing
+//! (cron, launchd, a job runner) calls that tool on its own schedule. A
+//! server per client session would otherwise mean one writer per open
+//! session, all contending for the same `SQLite` file.
 
-mod daemon;
-mod tick;
+mod run;
 
-pub use daemon::run_daemon;
-pub use tick::TickDeps;
+pub use run::sync_source;

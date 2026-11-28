@@ -15,8 +15,8 @@ use sqlx::SqlitePool;
 /// Implemented by concrete adapter structs (`FitbitSource`, `OuraSource`).
 /// The trait uses native `impl Future` return types (stable since Rust 1.75).
 /// This means `dyn Source` is not object-safe, but we only have a small
-/// fixed set of sources and iterate over them concretely in the daemon
-/// tick — no runtime polymorphism needed.
+/// fixed set of sources and [`crate::sync::sync_source`] is generic over
+/// them — no runtime polymorphism needed.
 pub trait Source: Send + Sync {
     /// Short identifier (e.g. `"fitbit"`, `"oura"`).
     fn name(&self) -> &'static str;

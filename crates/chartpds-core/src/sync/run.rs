@@ -1,4 +1,4 @@
-//! Single sync tick: run all adapters and record results.
+//! One source sync: run the adapter, record the result, evaluate notifications.
 
 use sqlx::SqlitePool;
 
@@ -6,54 +6,59 @@ use crate::archive::Archive;
 use crate::index;
 use crate::notifications::{evaluate_and_dispatch, AdapterConditionState, ConditionsInput};
 use crate::sources;
-use crate::sources::fitbit::FitbitSource;
-use crate::sources::oura::OuraSource;
-use crate::sources::Source;
+use crate::sources::{Source, SyncResult};
 
-/// Dependencies required by the sync tick.
+/// Sync one source and do the bookkeeping every sync owes.
 ///
-/// All fields are cheaply cloneable (`Arc`-backed or handle types).
-/// Optional source fields allow partial configuration — the daemon
-/// only syncs sources that are present.
-pub struct TickDeps {
-    /// Blob archive for storing raw API responses.
-    pub archive: Archive,
-    /// `SQLite` connection pool for the index.
-    pub pool: SqlitePool,
-    /// Fitbit/Google Health source (requires OAuth credentials).
-    pub fitbit: Option<FitbitSource>,
-    /// Oura ring source (requires personal access token).
-    pub oura: Option<OuraSource>,
-}
-
-/// Sync a single source, recording success/failure in `source_state`.
-async fn sync_one<S: Source>(source: &S, archive: &Archive, pool: &SqlitePool) {
-    match source.sync(archive, pool, 8).await {
-        Ok(result) => {
+/// Runs the adapter over the last `window_days` days, records success or
+/// failure in `source_state` (the consecutive-failure count and last error
+/// reason feed the notification conditions), then evaluates and dispatches
+/// that source's notifications. Returns the adapter's own result so the
+/// caller can report it.
+///
+/// # Errors
+///
+/// Returns the adapter's error when its sync fails. The failure is already
+/// recorded in `source_state` by then.
+pub async fn sync_source<S: Source>(
+    source: &S,
+    archive: &Archive,
+    pool: &SqlitePool,
+    window_days: i64,
+) -> sources::Result<SyncResult> {
+    let result = source.sync(archive, pool, window_days).await;
+    match &result {
+        Ok(r) => {
             tracing::info!(
                 source = source.name(),
-                days = result.days_synced,
-                samples = result.total_samples,
-                "sync tick completed"
+                days = r.days_synced,
+                samples = r.total_samples,
+                "sync completed"
             );
             record_sync_success(pool, source.name()).await;
         }
         Err(err) => {
-            tracing::warn!(source = source.name(), %err, "sync tick failed");
-            record_sync_error(pool, source.name(), &err).await;
+            tracing::warn!(source = source.name(), %err, "sync failed");
+            record_sync_error(pool, source.name(), err).await;
         }
     }
+    let input = ConditionsInput {
+        adapters: vec![adapter_condition(pool, source.name(), source.display_name()).await],
+    };
+    evaluate_and_dispatch(pool, &input).await;
+    result
 }
 
 /// Build an [`AdapterConditionState`] snapshot for one source.
-async fn adapter_condition(pool: &SqlitePool, source: &dyn SourceMeta) -> AdapterConditionState {
-    let state = index::get_source_state(pool, source.name())
-        .await
-        .ok()
-        .flatten();
+async fn adapter_condition(
+    pool: &SqlitePool,
+    name: &str,
+    display_name: &str,
+) -> AdapterConditionState {
+    let state = index::get_source_state(pool, name).await.ok().flatten();
     AdapterConditionState {
-        adapter_name: source.name().to_owned(),
-        display_name: source.display_name().to_owned(),
+        adapter_name: name.to_owned(),
+        display_name: display_name.to_owned(),
         auth_failed: state
             .as_ref()
             .is_some_and(|s| s.last_error_reason.as_deref() == Some("reauth_required")),
@@ -77,54 +82,11 @@ fn parse_frontier_advanced(raw: Option<&str>) -> Option<time::OffsetDateTime> {
     })
 }
 
-/// Minimal trait object for reading source metadata without `async`.
-///
-/// The full [`Source`] trait is not object-safe (it returns `impl Future`),
-/// so we use this subset for building notification condition snapshots.
-trait SourceMeta: Send + Sync {
-    /// Short identifier.
-    fn name(&self) -> &'static str;
-    /// Human-readable name.
-    fn display_name(&self) -> &'static str;
-}
-
-impl<T: Source> SourceMeta for T {
-    fn name(&self) -> &'static str {
-        Source::name(self)
-    }
-    fn display_name(&self) -> &'static str {
-        Source::display_name(self)
-    }
-}
-
-/// Run one sync cycle: call each configured adapter and record the result.
-///
-/// After syncing, evaluates notification conditions across all adapters.
-pub async fn run_tick(deps: &TickDeps) {
-    if let Some(ref fitbit) = deps.fitbit {
-        sync_one(fitbit, &deps.archive, &deps.pool).await;
-    }
-    if let Some(ref oura) = deps.oura {
-        sync_one(oura, &deps.archive, &deps.pool).await;
-    }
-
-    // Evaluate notification conditions after all sync attempts.
-    let mut adapters = Vec::new();
-    if let Some(ref fitbit) = deps.fitbit {
-        adapters.push(adapter_condition(&deps.pool, fitbit).await);
-    }
-    if let Some(ref oura) = deps.oura {
-        adapters.push(adapter_condition(&deps.pool, oura).await);
-    }
-    let input = ConditionsInput { adapters };
-    evaluate_and_dispatch(&deps.pool, &input).await;
-}
-
 /// Record a successful sync in `source_state`.
 ///
 /// Sets `last_sync_status = "success"`, resets `consecutive_sync_failures`
 /// to 0, and updates `last_sync_at`.
-pub(crate) async fn record_sync_success(pool: &SqlitePool, source_name: &str) {
+async fn record_sync_success(pool: &SqlitePool, source_name: &str) {
     let now = now_rfc3339();
     // Status-only write: the frontier and window fields are owned by the
     // adapter's sync() and must not be clobbered here.
@@ -149,7 +111,7 @@ pub(crate) async fn record_sync_success(pool: &SqlitePool, source_name: &str) {
 ///
 /// Sets `last_sync_status = "error"`, stores the error message and a
 /// machine-readable reason code, and increments `consecutive_sync_failures`.
-pub(crate) async fn record_sync_error(pool: &SqlitePool, source_name: &str, err: &sources::Error) {
+async fn record_sync_error(pool: &SqlitePool, source_name: &str, err: &sources::Error) {
     let now = now_rfc3339();
     let error_message = err.to_string();
     let error_reason = error_reason_code(err);
@@ -216,6 +178,56 @@ mod tests {
         open_pool(&url).await.expect("open pool")
     }
 
+    struct ExpiredTokenSource;
+
+    impl Source for ExpiredTokenSource {
+        fn name(&self) -> &'static str {
+            "fitbit"
+        }
+
+        fn display_name(&self) -> &'static str {
+            "Fitbit"
+        }
+
+        async fn sync(
+            &self,
+            _archive: &Archive,
+            _pool: &SqlitePool,
+            _window_days: i64,
+        ) -> sources::Result<SyncResult> {
+            Err(sources::Error::ReauthRequired {
+                reason: "token revoked".to_owned(),
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn sync_source_records_a_failure_and_fires_its_notification() {
+        use object_store::memory::InMemory;
+        use std::sync::Arc;
+
+        let pool = fresh_pool().await;
+        let archive = Archive::new(Arc::new(InMemory::new()) as Arc<dyn object_store::ObjectStore>);
+
+        let result = sync_source(&ExpiredTokenSource, &archive, &pool, 8).await;
+        assert!(matches!(result, Err(sources::Error::ReauthRequired { .. })));
+
+        let state = index::get_source_state(&pool, "fitbit")
+            .await
+            .expect("get succeeds")
+            .expect("row exists");
+        assert_eq!(state.last_sync_status.as_deref(), Some("error"));
+        assert_eq!(state.consecutive_sync_failures, 1);
+
+        let log = index::list_recent_notification_log(&pool, 10)
+            .await
+            .expect("list succeeds");
+        assert!(
+            log.iter().any(|e| e.condition_id == "auth_expired:fitbit"),
+            "a sync that needs re-authorization must log the auth_expired notification"
+        );
+    }
+
     #[tokio::test]
     async fn record_sync_success_sets_status_and_resets_failures() {
         let pool = fresh_pool().await;
@@ -273,7 +285,7 @@ mod tests {
         .await
         .expect("adapter upsert");
 
-        // The daemon tick then records the sync status. It must NOT clobber the
+        // The sync then records its status. It must NOT clobber the
         // frontier (or window) the adapter just wrote.
         record_sync_success(&pool, "fitbit").await;
 
@@ -286,17 +298,17 @@ mod tests {
         assert_eq!(
             state.freshness_frontier_at.as_deref(),
             Some("2026-01-14T00:00:00Z"),
-            "tick status write must preserve the adapter-owned frontier"
+            "the status write must preserve the adapter-owned frontier"
         );
         assert_eq!(
             state.frontier_last_advanced_at.as_deref(),
             Some("2026-01-15T10:00:00Z"),
-            "tick status write must preserve frontier_last_advanced_at"
+            "the status write must preserve frontier_last_advanced_at"
         );
         assert_eq!(
             state.last_synced_window_end.as_deref(),
             Some("2026-01-15"),
-            "tick status write must preserve the adapter-owned window end"
+            "the status write must preserve the adapter-owned window end"
         );
     }
 
@@ -336,7 +348,7 @@ mod tests {
         assert_eq!(
             state.freshness_frontier_at.as_deref(),
             Some("2026-01-14T00:00:00Z"),
-            "a failed tick must not wipe the last-known frontier"
+            "a failed sync must not wipe the last-known frontier"
         );
     }
 
@@ -366,7 +378,7 @@ mod tests {
         .await
         .expect("adapter upsert");
 
-        // The daemon tick records the status afterward — this used to wipe the
+        // The sync records the status afterward — this used to wipe the
         // frontier, keeping fitbit_day_confidence permanently Provisional.
         record_sync_success(&pool, "fitbit").await;
 
