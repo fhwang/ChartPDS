@@ -19,7 +19,7 @@ pub mod mock_llm;
 
 use std::path::PathBuf;
 
-use rmcp::model::{CallToolRequestParams, RawContent};
+use rmcp::model::CallToolRequestParams;
 use rmcp::transport::{ConfigureCommandExt, TokioChildProcess};
 use rmcp::{serve_client, service::RunningService, RoleClient};
 use serde_json::Value;
@@ -146,10 +146,7 @@ impl Harness {
         let text = result
             .content
             .iter()
-            .find_map(|content| match &content.raw {
-                RawContent::Text(text) => Some(text.text.clone()),
-                _ => None,
-            })
+            .find_map(|content| content.as_text().map(|text| text.text.clone()))
             .unwrap_or_else(|| panic!("tool {name} returned no text content"));
         Ok(serde_json::from_str(&text)
             .unwrap_or_else(|err| panic!("tool {name} text content is not JSON: {err}")))
