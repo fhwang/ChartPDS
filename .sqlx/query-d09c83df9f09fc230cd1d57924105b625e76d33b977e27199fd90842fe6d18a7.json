@@ -6,12 +6,24 @@
       {
         "name": "effective_start!: OffsetDateTime",
         "ordinal": 0,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "effective_start"
+          }
+        }
       },
       {
         "name": "effective_end!: OffsetDateTime",
         "ordinal": 1,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "effective_end"
+          }
+        }
       }
     ],
     "parameters": {

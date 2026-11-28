@@ -6,27 +6,57 @@
       {
         "name": "effective_start!: OffsetDateTime",
         "ordinal": 0,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "effective_start"
+          }
+        }
       },
       {
         "name": "effective_end?: OffsetDateTime",
         "ordinal": 1,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "effective_end"
+          }
+        }
       },
       {
         "name": "value_quantity?: f64",
         "ordinal": 2,
-        "type_info": "Float"
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "value_quantity"
+          }
+        }
       },
       {
         "name": "source!: String",
         "ordinal": 3,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "source_documents",
+            "name": "source"
+          }
+        }
       },
       {
         "name": "document_date?: String",
         "ordinal": 4,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "source_documents",
+            "name": "document_date"
+          }
+        }
       }
     ],
     "parameters": {

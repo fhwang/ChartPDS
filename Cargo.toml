@@ -27,10 +27,10 @@ allow_attributes_without_reason = "deny"
 tokio = { version = "1.40", features = ["macros", "rt-multi-thread", "sync", "time"] }
 object_store = "0.11"
 bytes = "1.7"
-sha2 = "0.10"
+sha2 = "0.11"
 hex = "0.4"
 thiserror = "2.0"
-sqlx = { version = "0.8", default-features = false, features = [
+sqlx = { version = "0.9", default-features = false, features = [
     "runtime-tokio",
     "tls-rustls",
     "sqlite",
@@ -40,7 +40,7 @@ sqlx = { version = "0.8", default-features = false, features = [
 ] }
 time = { version = "0.3", features = ["macros", "parsing", "serde", "serde-well-known", "formatting"] }
 roxmltree = "0.20"
-rmcp = { version = "1.7", features = ["server", "transport-io", "macros"] }
+rmcp = { version = "3.9", features = ["server", "transport-io", "macros"] }
 schemars = "1.2"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

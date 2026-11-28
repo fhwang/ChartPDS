@@ -6,64 +6,130 @@
       {
         "name": "id!: i64",
         "ordinal": 0,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "id"
+          }
+        }
       },
       {
         "name": "source_document_id!: i64",
         "ordinal": 1,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "source_document_id"
+          }
+        }
       },
       {
         "name": "coding_system",
         "ordinal": 2,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "coding_system"
+          }
+        }
       },
       {
         "name": "coding_code",
         "ordinal": 3,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "coding_code"
+          }
+        }
       },
       {
         "name": "coding_display",
         "ordinal": 4,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "coding_display"
+          }
+        }
       },
       {
         "name": "effective_start: OffsetDateTime",
         "ordinal": 5,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "effective_start"
+          }
+        }
       },
       {
         "name": "effective_end?: OffsetDateTime",
         "ordinal": 6,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "effective_end"
+          }
+        }
       },
       {
         "name": "value_quantity",
         "ordinal": 7,
-        "type_info": "Float"
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "value_quantity"
+          }
+        }
       },
       {
         "name": "value_string",
         "ordinal": 8,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "value_string"
+          }
+        }
       },
       {
         "name": "value_unit",
         "ordinal": 9,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "value_unit"
+          }
+        }
       },
       {
         "name": "derivation",
         "ordinal": 10,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "observations",
+            "name": "derivation"
+          }
+        }
       }
     ],
     "parameters": {
       "Right": 6
     },
     "nullable": [
-      true,
+      false,
       false,
       false,
       false,

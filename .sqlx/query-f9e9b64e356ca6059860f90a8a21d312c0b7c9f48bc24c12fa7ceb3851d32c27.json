@@ -6,64 +6,130 @@
       {
         "name": "id!: i64",
         "ordinal": 0,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "medications",
+            "name": "id"
+          }
+        }
       },
       {
         "name": "source_document_id!: i64",
         "ordinal": 1,
-        "type_info": "Integer"
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "medications",
+            "name": "source_document_id"
+          }
+        }
       },
       {
         "name": "coding_system",
         "ordinal": 2,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "medications",
+            "name": "coding_system"
+          }
+        }
       },
       {
         "name": "coding_code",
         "ordinal": 3,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "medications",
+            "name": "coding_code"
+          }
+        }
       },
       {
         "name": "coding_display",
         "ordinal": 4,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "medications",
+            "name": "coding_display"
+          }
+        }
       },
       {
         "name": "status",
         "ordinal": 5,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "medications",
+            "name": "status"
+          }
+        }
       },
       {
         "name": "dose",
         "ordinal": 6,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "medications",
+            "name": "dose"
+          }
+        }
       },
       {
         "name": "route",
         "ordinal": 7,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "medications",
+            "name": "route"
+          }
+        }
       },
       {
         "name": "frequency",
         "ordinal": 8,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "medications",
+            "name": "frequency"
+          }
+        }
       },
       {
         "name": "start_date",
         "ordinal": 9,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "medications",
+            "name": "start_date"
+          }
+        }
       },
       {
         "name": "end_date",
         "ordinal": 10,
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "medications",
+            "name": "end_date"
+          }
+        }
       }
     ],
     "parameters": {
       "Right": 1
     },
     "nullable": [
-      true,
+      false,
       false,
       false,
       false,
