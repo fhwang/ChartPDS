@@ -24,7 +24,7 @@ pub struct RebuildResult {
     pub blobs_found: u64,
     /// CCDA documents re-ingested.
     pub ccda_ingested: u64,
-    /// Fitbit heart-rate days replayed.
+    /// Fitbit days replayed: heart-rate days plus body-weight days.
     pub fitbit_ingested: u64,
     /// Oura sleep sessions replayed.
     pub oura_ingested: u64,
@@ -142,7 +142,7 @@ impl ReplayTally {
 enum BlobOutcome {
     /// A CCDA document was (re-)ingested.
     Ccda,
-    /// A Fitbit intraday heart-rate day was replayed.
+    /// A Fitbit heart-rate or body-weight day was replayed.
     Fitbit,
     /// An Oura sleep session was replayed.
     Oura,
@@ -195,6 +195,16 @@ async fn replay_blob(
                 Ok(_) => Ok(BlobOutcome::Fitbit),
                 Err(sources::Error::Parse { reason }) => {
                     tracing::warn!(key = key.as_str(), %reason, "skipping malformed fitbit blob");
+                    Ok(BlobOutcome::Skipped)
+                }
+                Err(err) => Err(Error::Adapter(err)),
+            }
+        }
+        sources::fitbit::weight::KIND => {
+            match sources::fitbit::weight::replay(pool, key, &content, &manifest).await {
+                Ok(_) => Ok(BlobOutcome::Fitbit),
+                Err(sources::Error::Parse { reason }) => {
+                    tracing::warn!(key = key.as_str(), %reason, "skipping malformed fitbit weight blob");
                     Ok(BlobOutcome::Skipped)
                 }
                 Err(err) => Err(Error::Adapter(err)),

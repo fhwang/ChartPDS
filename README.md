@@ -15,7 +15,8 @@ TypeScript project.
   PDFs (pathology/imaging reports, visit notes). Narrative ingest runs a
   one-time, mechanically verified LLM extraction of explicitly quoted
   ICD-10-CM codes (requires an Anthropic API key).
-- Syncs wearable data: Fitbit heart rate (via the Google Health API) and
+- Syncs wearable data: Fitbit heart rate and body weight from synced
+  scales (via the Google Health API) and
   Oura sleep stages (via the Oura v2 API). A sync runs when a client calls
   `source_sync`; the server never syncs on its own, so schedule that call
   (cron, launchd) if you want regular syncing.

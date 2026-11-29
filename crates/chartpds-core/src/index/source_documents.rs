@@ -75,26 +75,28 @@ pub async fn insert(pool: &SqlitePool, params: InsertParams<'_>) -> Result<i64, 
 /// Outcome of [`insert_superseding`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SupersedeOutcome {
-    /// The incoming document was the newest pull for its `(source,
+    /// The incoming document was the newest pull for its `(source, kind,
     /// document_date)`: every prior document for that day was deleted
     /// (cascading its observations) and this row was inserted. Carries the new
     /// row id.
     Inserted(i64),
     /// A document with a strictly newer `archived_at` already exists for this
-    /// `(source, document_date)`, so the incoming (stale) document was not
+    /// `(source, kind, document_date)`, so the incoming (stale) document was not
     /// inserted and the existing winner was left intact. Carries the winner's
     /// row id.
     Superseded(i64),
 }
 
 /// Insert a `source_documents` row, superseding prior documents for the same
-/// `(source, document_date)`.
+/// `(source, kind, document_date)`.
 ///
 /// Adapters that re-pull a mutable daily window (Fitbit intraday HR) archive a
 /// fresh blob each sync whose bytes differ as the day grows, so the
 /// `archive_key` UNIQUE guard never fires and naive inserts stack N full copies
 /// of the day's observations. This keeps exactly one document per `(source,
-/// document_date)`: the one with the greatest `archived_at`.
+/// kind, document_date)`: the one with the greatest `archived_at`. `kind` is
+/// part of the key because one source can file several kinds per day (Fitbit
+/// heart rate and body weight); a pull of one kind must never delete another.
 ///
 /// The newest pull wins regardless of call order — so an out-of-order archive
 /// replay (rebuild) converges on the same single document. If the incoming
@@ -123,9 +125,10 @@ pub async fn insert_superseding(
         r#"
         SELECT id AS "id!: i64", archived_at AS "archived_at: OffsetDateTime"
         FROM source_documents
-        WHERE source = ? AND document_date = ?
+        WHERE source = ? AND kind = ? AND document_date = ?
         "#,
         params.source,
+        params.kind,
         date,
     )
     .fetch_all(pool)
@@ -141,8 +144,9 @@ pub async fn insert_superseding(
     // Incoming is the newest pull: drop every prior document for this day
     // (cascading observations) and insert the fresh one.
     sqlx::query!(
-        "DELETE FROM source_documents WHERE source = ? AND document_date = ?",
+        "DELETE FROM source_documents WHERE source = ? AND kind = ? AND document_date = ?",
         params.source,
+        params.kind,
         date,
     )
     .execute(pool)
@@ -428,6 +432,52 @@ mod tests {
         .expect("fetch survivors");
         assert_eq!(rows.len(), 1, "only one document should survive per day");
         assert_eq!(rows[0].0, key3.as_str());
+    }
+
+    #[tokio::test]
+    async fn insert_superseding_leaves_other_kinds_for_the_same_day() {
+        let pool = fresh_pool().await;
+        let t1 = OffsetDateTime::from_unix_timestamp(1_700_000_000).expect("t1");
+        let t2 = OffsetDateTime::from_unix_timestamp(1_700_000_100).expect("t2");
+
+        let hr_key = key_from_byte(0x44);
+        insert_superseding(
+            &pool,
+            InsertParams {
+                archive_key: &hr_key,
+                kind: "fitbit-intraday-hr-day",
+                source: "fitbit",
+                original_filename: None,
+                archived_at: t1,
+                document_date: Some("2026-01-01"),
+            },
+        )
+        .await
+        .expect("insert heart rate");
+
+        let weight_key = key_from_byte(0x55);
+        let out = insert_superseding(
+            &pool,
+            InsertParams {
+                archive_key: &weight_key,
+                kind: "fitbit-weight-day",
+                source: "fitbit",
+                original_filename: None,
+                archived_at: t2,
+                document_date: Some("2026-01-01"),
+            },
+        )
+        .await
+        .expect("insert weight");
+        assert!(matches!(out, SupersedeOutcome::Inserted(_)));
+
+        let heart_rate = fetch_by_archive_key(&pool, &hr_key)
+            .await
+            .expect("fetch heart rate");
+        assert!(
+            heart_rate.is_some(),
+            "a newer weight pull must not delete the same day's heart-rate document"
+        );
     }
 
     #[tokio::test]

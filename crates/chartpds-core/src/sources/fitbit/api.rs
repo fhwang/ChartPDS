@@ -129,7 +129,7 @@ pub(crate) async fn fetch_intraday_heart_rate(
         let status = response.status();
         if !status.is_success() {
             let body = response.text().await.unwrap_or_default();
-            return Err(classify_http_error(status.as_u16(), &body));
+            return Err(classify_http_error("heart-rate", status.as_u16(), &body));
         }
 
         let page_json: serde_json::Value =
@@ -156,7 +156,7 @@ pub(crate) async fn fetch_intraday_heart_rate(
 // ── Private helpers ──────────────────────────────────────────────────
 
 /// Increment a `YYYY-MM-DD` date by one day.
-fn next_day(date: &str) -> sources::Result<String> {
+pub(crate) fn next_day(date: &str) -> sources::Result<String> {
     let format = time::macros::format_description!("[year]-[month]-[day]");
     let d = time::Date::parse(date, &format).map_err(|err| sources::Error::Parse {
         reason: format!("invalid date {date:?}: {err}"),
@@ -192,21 +192,17 @@ fn coerce_bpm(value: &serde_json::Value) -> sources::Result<i64> {
     })
 }
 
-/// Classify an HTTP error from the data-points endpoint.
-fn classify_http_error(status: u16, body: &str) -> sources::Error {
+/// Classify an HTTP error from a data-points endpoint; `data_type` names the
+/// endpoint in the error message (e.g. `"heart-rate"`).
+pub(crate) fn classify_http_error(data_type: &str, status: u16, body: &str) -> sources::Error {
+    let reason = format!("{data_type} endpoint returned {status}: {body}");
     if status == 401 {
-        return sources::Error::ReauthRequired {
-            reason: format!("heart-rate endpoint returned {status}: {body}"),
-        };
+        return sources::Error::ReauthRequired { reason };
     }
     if status == 429 || status >= 500 {
-        return sources::Error::Transient {
-            reason: format!("heart-rate endpoint returned {status}: {body}"),
-        };
+        return sources::Error::Transient { reason };
     }
-    sources::Error::Parse {
-        reason: format!("heart-rate endpoint returned {status}: {body}"),
-    }
+    sources::Error::Parse { reason }
 }
 
 #[cfg(test)]
@@ -288,25 +284,25 @@ mod tests {
 
     #[test]
     fn classify_401_as_reauth_required() {
-        let err = classify_http_error(401, "unauthorized");
+        let err = classify_http_error("heart-rate", 401, "unauthorized");
         assert!(matches!(err, sources::Error::ReauthRequired { .. }));
     }
 
     #[test]
     fn classify_429_as_transient() {
-        let err = classify_http_error(429, "too many requests");
+        let err = classify_http_error("heart-rate", 429, "too many requests");
         assert!(matches!(err, sources::Error::Transient { .. }));
     }
 
     #[test]
     fn classify_500_as_transient() {
-        let err = classify_http_error(500, "internal server error");
+        let err = classify_http_error("heart-rate", 500, "internal server error");
         assert!(matches!(err, sources::Error::Transient { .. }));
     }
 
     #[test]
     fn classify_403_as_parse() {
-        let err = classify_http_error(403, "forbidden");
+        let err = classify_http_error("heart-rate", 403, "forbidden");
         assert!(matches!(err, sources::Error::Parse { .. }));
     }
 }

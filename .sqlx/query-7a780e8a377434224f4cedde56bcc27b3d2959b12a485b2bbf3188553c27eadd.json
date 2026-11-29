@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n        SELECT id AS \"id!: i64\", archived_at AS \"archived_at: OffsetDateTime\"\n        FROM source_documents\n        WHERE source = ? AND document_date = ?\n        ",
+  "query": "\n        SELECT id AS \"id!: i64\", archived_at AS \"archived_at: OffsetDateTime\"\n        FROM source_documents\n        WHERE source = ? AND kind = ? AND document_date = ?\n        ",
   "describe": {
     "columns": [
       {
@@ -27,12 +27,12 @@
       }
     ],
     "parameters": {
-      "Right": 2
+      "Right": 3
     },
     "nullable": [
       false,
       false
     ]
   },
-  "hash": "475fd28c2e725f3b7964dab42d7d9e04318a13baefbbda973232e8dfe4b0dde5"
+  "hash": "7a780e8a377434224f4cedde56bcc27b3d2959b12a485b2bbf3188553c27eadd"
 }
