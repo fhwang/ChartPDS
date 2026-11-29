@@ -1,14 +1,17 @@
-//! Sync orchestration for Fitbit heart-rate data.
+//! Sync orchestration for Fitbit heart-rate and body-weight data.
 //!
 //! Reads stored credentials, refreshes the access token, fetches heart-rate
 //! data for a window of recent days, and ingests each day into the archive
 //! and index. Days already in the index (duplicate `archive_key`) are skipped.
+//! Body weight for the same window follows in one request (see
+//! [`super::weight`]); it does not use the heart-rate settledness model.
 
 use sqlx::SqlitePool;
 
 use super::api;
 use super::confidence::fitbit_day_confidence;
 use super::storage;
+use super::weight;
 use crate::archive::Archive;
 use crate::index;
 use crate::sources;
@@ -61,14 +64,17 @@ async fn refresh_access_token(
     Ok(refreshed)
 }
 
-/// Sync heart-rate data for the most recent `window_days` days.
+/// Sync heart-rate and body-weight data for the most recent `window_days`
+/// days.
 ///
 /// 1. Reads credentials and refreshes the access token.
 /// 2. For each date in the window, checks confidence and skips
 ///    confirmed days.
 /// 3. Fetches intraday heart-rate data, archives the raw JSON, and
 ///    inserts observations for provisional days.
-/// 4. Updates `source_state` with the sync result and freshness frontier.
+/// 4. Fetches body weight for the whole window and files each day that has
+///    a weigh-in.
+/// 5. Updates `source_state` with the sync result and freshness frontier.
 ///
 /// # Errors
 ///
@@ -144,6 +150,21 @@ pub async fn sync_recent_days(
             }
             Err(err) => return Err(err),
         }
+    }
+
+    // Body weight is sparse, so it is fetched for the whole window at once,
+    // whatever the heart-rate confidence of each day.
+    if let (Some(newest), Some(oldest)) = (dates.first(), dates.last()) {
+        let end = api::next_day(newest)?;
+        total_samples += weight::sync_window(
+            archive,
+            pool,
+            http_client,
+            &refreshed.access_token,
+            oldest,
+            &end,
+        )
+        .await?;
     }
 
     // 7. Update source_state.

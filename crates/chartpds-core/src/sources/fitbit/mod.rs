@@ -2,6 +2,8 @@
 //!
 //! Fetches heart-rate data from Google Health's v4 API and converts the
 //! point-in-time samples into interval observations suitable for the index.
+//! Also fetches body weight (scales that sync to the account), stored as
+//! point-in-time observations in pounds; see [`weight`].
 //!
 //! Setup: create a Google Cloud project with the Health API enabled and an
 //! OAuth 2.0 "Desktop app" client, set `GOOGLE_HEALTH_CLIENT_ID` and
@@ -15,6 +17,7 @@ pub mod confidence;
 pub(crate) mod parser;
 pub(crate) mod storage;
 pub mod sync;
+pub(crate) mod weight;
 
 use crate::archive::Archive;
 use crate::sources::oauth::OAuthConfig;

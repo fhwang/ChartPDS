@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM source_documents WHERE source = ? AND kind = ? AND document_date = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "bed1c6bdb50f28113cc513391ecc70d81246c6c9d191ac6b1d75ddd351a263a8"
+}
